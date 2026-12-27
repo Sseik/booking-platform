@@ -46,7 +46,7 @@ class UserManagerTests(TestCase):
         user = User(email="A@Example.com")
         user.set_password("password")
         user.full_clean()
-        self.assertEqual(user.email, user.email.lower())
+        self.assertEqual(user.email, "a@example.com")
 
     def test_update_email_to_uppercase_raises_error(self):
         User.objects.create_user(email="a@a", password="password")
@@ -55,7 +55,8 @@ class UserManagerTests(TestCase):
 
     def test_create_capital_duplicate(self):
         User.objects.create_user(email="a@example.com", password="password")
-        with self.assertRaises(ValidationError):
-            user = User(email="A@Example.com")
-            user.set_password("password")
+        user = User(email="A@Example.com")
+        user.set_password("password")
+        with self.assertRaises(ValidationError) as context:
             user.full_clean()
+        self.assertIn("email", context.exception.message_dict)
