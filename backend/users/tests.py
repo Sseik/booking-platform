@@ -1,4 +1,5 @@
 from django.contrib.auth import authenticate
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.test import TestCase
 
@@ -40,3 +41,21 @@ class UserManagerTests(TestCase):
         superuser: User = User.objects.create_superuser("a@a", "password")
         self.assertTrue(superuser.is_staff)
         self.assertTrue(superuser.is_superuser)
+
+    def test_full_clean_lowercases_email(self):
+        user = User(email="A@Example.com")
+        user.set_password("password")
+        user.full_clean()
+        self.assertEqual(user.email, user.email.lower())
+
+    def test_update_email_to_uppercase_raises_error(self):
+        User.objects.create_user(email="a@a", password="password")
+        with self.assertRaises(IntegrityError):
+            User.objects.filter(email="a@a").update(email="A@a")
+
+    def test_create_capital_duplicate(self):
+        User.objects.create_user(email="a@example.com", password="password")
+        with self.assertRaises(ValidationError):
+            user = User(email="A@Example.com")
+            user.set_password("password")
+            user.full_clean()
