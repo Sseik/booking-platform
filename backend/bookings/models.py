@@ -1,9 +1,10 @@
 from typing import ClassVar
 
-from businesses.models import Membership, Service
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+
+from businesses.models import Membership, Service
 
 
 class Booking(models.Model):
@@ -24,17 +25,6 @@ class Booking(models.Model):
     ends_at = models.DateTimeField()
     status = models.CharField(max_length=16, choices=Status, default=Status.CONFIRMED)
 
-    def clean(self):
-        if (
-            self.service_id
-            and self.staff_id
-            and self.staff.business != self.service.business
-        ):
-            raise ValidationError("Service and staff must belong to the same business.")
-
-    def __str__(self):
-        return f"{self.service} – {self.starts_at:%Y-%m-%d %H:%M}"
-
     class Meta:
         constraints: ClassVar = [
             models.CheckConstraint(
@@ -43,3 +33,14 @@ class Booking(models.Model):
                 violation_error_message="Booking must end after it starts.",
             )
         ]
+
+    def __str__(self):
+        return f"{self.service} – {self.starts_at:%Y-%m-%d %H:%M}"
+
+    def clean(self):
+        if (
+            self.service_id
+            and self.staff_id
+            and self.staff.business != self.service.business
+        ):
+            raise ValidationError("Service and staff must belong to the same business.")

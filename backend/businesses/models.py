@@ -13,11 +13,11 @@ class Business(models.Model):
     name = models.CharField(max_length=100)
     time_zone = models.CharField(max_length=64, choices=get_zone_pairs)
 
-    def __str__(self):
-        return self.name
-
     class Meta:
         verbose_name_plural = "businesses"
+
+    def __str__(self):
+        return self.name
 
 
 class Membership(models.Model):
@@ -33,15 +33,15 @@ class Membership(models.Model):
     )
     role = models.CharField(max_length=32, choices=Role)
 
-    def __str__(self):
-        return f"{self.user} – {self.business} ({self.role})"
-
     class Meta:
         constraints: ClassVar = [
             models.UniqueConstraint(
                 fields=["user", "business"], name="memberships_unique_user_business"
             )
         ]
+
+    def __str__(self):
+        return f"{self.user} – {self.business} ({self.role})"
 
 
 class Service(models.Model):
@@ -51,9 +51,6 @@ class Service(models.Model):
     name = models.CharField(max_length=100)
     duration_minutes = models.IntegerField()
     price = models.DecimalField(max_digits=10, decimal_places=2)
-
-    def __str__(self):
-        return f"{self.name} ({self.business})"
 
     class Meta:
         constraints: ClassVar = [
@@ -71,6 +68,9 @@ class Service(models.Model):
                 violation_error_message="Price cannot be negative.",
             ),
         ]
+
+    def __str__(self):
+        return f"{self.name} ({self.business})"
 
 
 class WorkingHours(models.Model):
@@ -90,9 +90,6 @@ class WorkingHours(models.Model):
     shift_start = models.TimeField()
     shift_end = models.TimeField()
 
-    def __str__(self):
-        return f"{self.membership}, {self.get_weekday_display()}: {self.shift_start:%H:%M} - {self.shift_end:%H:%M}"
-
     class Meta:
         verbose_name_plural = "working hours"
         constraints: ClassVar = [
@@ -106,3 +103,6 @@ class WorkingHours(models.Model):
                 name="working_hours_unique_shift",
             ),
         ]
+
+    def __str__(self):
+        return f"{self.membership}, {self.get_weekday_display()}: {self.shift_start:%H:%M} - {self.shift_end:%H:%M}"

@@ -6,3 +6,18 @@ dependencies = [
     "django>=6.1.4",
     "psycopg[binary]>=3.3.11",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+extend-exclude = ["migrations"]
+lint.extend-select = ["I", "B", "UP", "DJ"]
+
+[tool.pytest]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["tests.py", "test_*.py"]

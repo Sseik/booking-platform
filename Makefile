@@ -1,7 +1,16 @@
-.PHONY: db dev
+.PHONY: db dev test lint format
 
 db:
 	docker compose --env-file backend/.env up -d
 
 dev:
 	./manage runserver
+
+test:
+	cd backend && uv run --env-file .env pytest
+
+lint:
+	cd backend && uv run ruff check && uv run ruff format --check
+
+format:
+	cd backend && uv run ruff check --fix && uv run ruff format
