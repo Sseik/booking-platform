@@ -1,4 +1,4 @@
-.PHONY: db dev test lint format
+.PHONY: db dev test lint format typecheck
 
 db:
 	docker compose --env-file backend/.env up -d
@@ -14,3 +14,6 @@ lint:
 
 format:
 	cd backend && uv run ruff check --fix && uv run ruff format
+
+typecheck:
+	cd backend && uv run --env-file .env mypy

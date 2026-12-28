@@ -58,7 +58,7 @@ flowchart LR
 - [x] Docker Compose with PostgreSQL
 - [x] Custom user model, created before the first migration
 - [x] Domain models, migrations and admin
-- [ ] pytest, Ruff, mypy and pre-commit
+- [x] pytest, Ruff, mypy and pre-commit
 
 ### 2. API
 - [ ] Authentication and role permissions

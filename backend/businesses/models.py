@@ -5,7 +5,7 @@ from django.conf import settings
 from django.db import models
 
 
-def get_zone_pairs():
+def get_zone_pairs() -> list[tuple[str, str]]:
     return [(zone, zone) for zone in sorted(available_timezones())]
 
 
@@ -16,7 +16,7 @@ class Business(models.Model):
     class Meta:
         verbose_name_plural = "businesses"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
@@ -40,7 +40,7 @@ class Membership(models.Model):
             )
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.user} – {self.business} ({self.role})"
 
 
@@ -69,7 +69,7 @@ class Service(models.Model):
             ),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.name} ({self.business})"
 
 
@@ -104,5 +104,5 @@ class WorkingHours(models.Model):
             ),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.membership}, {self.get_weekday_display()}: {self.shift_start:%H:%M} - {self.shift_end:%H:%M}"

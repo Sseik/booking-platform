@@ -34,10 +34,10 @@ class Booking(models.Model):
             )
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.service} – {self.starts_at:%Y-%m-%d %H:%M}"
 
-    def clean(self):
+    def clean(self) -> None:
         if (
             self.service_id
             and self.staff_id
