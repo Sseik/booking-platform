@@ -57,7 +57,7 @@ flowchart LR
 - [x] Django project in `backend/`, managed with uv
 - [x] Docker Compose with PostgreSQL
 - [x] Custom user model, created before the first migration
-- [ ] Domain models, migrations and admin
+- [x] Domain models, migrations and admin
 - [ ] pytest, Ruff, mypy and pre-commit
 
 ### 2. API
