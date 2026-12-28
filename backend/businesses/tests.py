@@ -1,9 +1,11 @@
+from decimal import Decimal
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 
-from .models import Business, Membership
+from .models import Business, Membership, Service
 
 User = get_user_model()
 
@@ -53,9 +55,7 @@ class MembershipTests(TestCase):
             )
 
     def test_unknown_role_fails(self):
-        membership = Membership(
-            user=self.user, business=self.business, role="unknown"
-        )
+        membership = Membership(user=self.user, business=self.business, role="unknown")
         with self.assertRaises(ValidationError) as context:
             membership.full_clean()
         self.assertIn("role", context.exception.message_dict)
@@ -77,3 +77,80 @@ class MembershipTests(TestCase):
         self.business.delete()
         self.assertFalse(Membership.objects.filter(business_id=business_id).exists())
         self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
+
+
+class ServiceTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.business = Business.objects.create(name="Name 1", time_zone="Europe/Kyiv")
+        cls.other_business = Business.objects.create(
+            name="Name 2", time_zone="Europe/Kyiv"
+        )
+
+    def test_duration_positive(self):
+        for d in [0, -5]:
+            with (
+                self.subTest(d=d),
+                self.assertRaisesMessage(IntegrityError, "services_duration_positive"),
+                transaction.atomic(),
+            ):
+                Service.objects.create(
+                    business=self.business,
+                    name="Name",
+                    duration_minutes=d,
+                    price=Decimal("10.00"),
+                )
+
+    def test_price_not_negative(self):
+        for p in ["-0.01", "-5.00"]:
+            with (
+                self.subTest(p=p),
+                self.assertRaisesMessage(IntegrityError, "services_price_not_negative"),
+                transaction.atomic(),
+            ):
+                Service.objects.create(
+                    business=self.business,
+                    name="Name",
+                    duration_minutes=10,
+                    price=Decimal(p),
+                )
+
+    def test_price_zero(self):
+        service = Service.objects.create(
+            business=self.business,
+            name="Name",
+            duration_minutes=10,
+            price=Decimal("0.00"),
+        )
+        service.refresh_from_db()
+        self.assertEqual(service.price, Decimal("0.00"))
+
+    def test_unique_name_business(self):
+        Service.objects.create(
+            business=self.business,
+            name="Name",
+            duration_minutes=10,
+            price=Decimal("0.00"),
+        )
+        with self.assertRaisesMessage(IntegrityError, "services_unique_name_business"):
+            Service.objects.create(
+                business=self.business,
+                name="Name",
+                duration_minutes=10,
+                price=Decimal("0.00"),
+            )
+
+    def test_same_name_two_businesses(self):
+        Service.objects.create(
+            business=self.business,
+            name="Name",
+            duration_minutes=10,
+            price=Decimal("0.00"),
+        )
+        Service.objects.create(
+            business=self.other_business,
+            name="Name",
+            duration_minutes=10,
+            price=Decimal("0.00"),
+        )
+        self.assertEqual(Service.objects.filter(name="Name").count(), 2)

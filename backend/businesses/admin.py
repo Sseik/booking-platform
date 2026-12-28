@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Business, Membership
+from .models import Business, Membership, Service
 
 
 class BusinessAdmin(admin.ModelAdmin):
@@ -16,5 +16,13 @@ class MembershipAdmin(admin.ModelAdmin):
     list_filter = ("role",)
 
 
+class ServiceAdmin(admin.ModelAdmin):
+    list_display = ("business", "name", "duration_minutes", "price")
+    search_fields = ("business__name", "name")
+    ordering = ("business__name", "name", "price")
+    list_filter = ("business",)
+
+
 admin.site.register(Business, BusinessAdmin)
 admin.site.register(Membership, MembershipAdmin)
+admin.site.register(Service, ServiceAdmin)

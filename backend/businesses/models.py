@@ -32,13 +32,40 @@ class Membership(models.Model):
         Business, on_delete=models.CASCADE, related_name="memberships"
     )
     role = models.CharField(max_length=32, choices=Role)
-    
+
     def __str__(self):
         return f"{self.user} – {self.business} ({self.role})"
 
     class Meta:
         constraints: ClassVar = [
             models.UniqueConstraint(
-                fields=["user", "business"], name="membership_unique_user_business"
+                fields=["user", "business"], name="memberships_unique_user_business"
             )
+        ]
+
+
+class Service(models.Model):
+    business = models.ForeignKey(
+        Business, related_name="services", on_delete=models.CASCADE
+    )
+    name = models.CharField(max_length=100)
+    duration_minutes = models.IntegerField()
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+
+    def __str__(self):
+        return f"{self.name} ({self.business})"
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=["business", "name"], name="services_unique_name_business"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(duration_minutes__gt=0),
+                name="services_duration_positive",
+                violation_error_message="Duration must be greater than zero.",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(price__gte=0), name="services_price_not_negative", violation_error_message="Price must be a positive number.",
+            ),
         ]
