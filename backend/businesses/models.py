@@ -22,8 +22,8 @@ class Business(models.Model):
 
 class Membership(models.Model):
     class Role(models.TextChoices):
-        OWNER = "owner", "Owner"
-        STAFF = "staff", "Staff"
+        OWNER = "owner"
+        STAFF = "staff"
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="memberships"
@@ -66,6 +66,43 @@ class Service(models.Model):
                 violation_error_message="Duration must be greater than zero.",
             ),
             models.CheckConstraint(
-                condition=models.Q(price__gte=0), name="services_price_not_negative", violation_error_message="Price must be a positive number.",
+                condition=models.Q(price__gte=0),
+                name="services_price_not_negative",
+                violation_error_message="Price cannot be negative.",
+            ),
+        ]
+
+
+class WorkingHours(models.Model):
+    class Weekday(models.IntegerChoices):
+        MONDAY = 0
+        TUESDAY = 1
+        WEDNESDAY = 2
+        THURSDAY = 3
+        FRIDAY = 4
+        SATURDAY = 5
+        SUNDAY = 6
+
+    membership = models.ForeignKey(
+        Membership, related_name="working_hours", on_delete=models.CASCADE
+    )
+    weekday = models.IntegerField(choices=Weekday)
+    shift_start = models.TimeField()
+    shift_end = models.TimeField()
+
+    def __str__(self):
+        return f"{self.membership}, {self.get_weekday_display()}: {self.shift_start:%H:%M} - {self.shift_end:%H:%M}"
+
+    class Meta:
+        verbose_name_plural = "working hours"
+        constraints: ClassVar = [
+            models.CheckConstraint(
+                condition=models.Q(shift_start__lt=models.F("shift_end")),
+                name="working_hours_end_after_start",
+                violation_error_message="The shift must end after it starts",
+            ),
+            models.UniqueConstraint(
+                fields=["membership", "weekday", "shift_start"],
+                name="working_hours_unique_shift",
             ),
         ]

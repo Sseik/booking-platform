@@ -1,3 +1,4 @@
+from datetime import time
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -5,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 
-from .models import Business, Membership, Service
+from .models import Business, Membership, Service, WorkingHours
 
 User = get_user_model()
 
@@ -154,3 +155,85 @@ class ServiceTests(TestCase):
             price=Decimal("0.00"),
         )
         self.assertEqual(Service.objects.filter(name="Name").count(), 2)
+
+
+class WorkingHoursTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        user = User.objects.create_user(email="a@example.com", password="password")
+        business = Business.objects.create(name="Name 1", time_zone="Europe/Kyiv")
+        cls.membership = Membership.objects.create(
+            user=user, business=business, role=Membership.Role.OWNER
+        )
+
+    def test_unique_shift(self):
+        WorkingHours.objects.create(
+            membership=self.membership,
+            weekday=WorkingHours.Weekday.FRIDAY,
+            shift_start=time(10, 0),
+            shift_end=time(18, 0),
+        )
+        with self.assertRaisesMessage(IntegrityError, "working_hours_unique_shift"):
+            WorkingHours.objects.create(
+                membership=self.membership,
+                weekday=WorkingHours.Weekday.FRIDAY,
+                shift_start=time(10, 0),
+                shift_end=time(18, 0),
+            )
+
+    def test_two_shifts_one_day(self):
+        WorkingHours.objects.create(
+            membership=self.membership,
+            weekday=WorkingHours.Weekday.FRIDAY,
+            shift_start=time(0, 0),
+            shift_end=time(4, 0),
+        )
+        WorkingHours.objects.create(
+            membership=self.membership,
+            weekday=WorkingHours.Weekday.FRIDAY,
+            shift_start=time(20, 0),
+            shift_end=time(23, 59, 59, 59),  # can't set 24:00
+        )
+        self.assertEqual(self.membership.working_hours.count(), 2)
+
+    def test_same_shift_another_day(self):
+        WorkingHours.objects.create(
+            membership=self.membership,
+            weekday=WorkingHours.Weekday.FRIDAY,
+            shift_start=time(10, 0),
+            shift_end=time(18, 0),
+        )
+        WorkingHours.objects.create(
+            membership=self.membership,
+            weekday=WorkingHours.Weekday.THURSDAY,
+            shift_start=time(10, 0),
+            shift_end=time(18, 0),
+        )
+        self.assertEqual(self.membership.working_hours.count(), 2)
+
+    def test_shift_end_after_start(self):
+        for st in [time(18, 0), time(19, 0)]:
+            with (
+                self.subTest(st=st),
+                self.assertRaisesMessage(
+                    IntegrityError, "working_hours_end_after_start"
+                ),
+                transaction.atomic(),
+            ):
+                WorkingHours.objects.create(
+                    membership=self.membership,
+                    weekday=WorkingHours.Weekday.FRIDAY,
+                    shift_start=st,
+                    shift_end=time(18, 0),
+                )
+
+    def test_invalid_weekday(self):
+        with self.assertRaises(ValidationError) as context:
+            shift = WorkingHours(
+                membership=self.membership,
+                weekday=7,
+                shift_start=time(10, 0),
+                shift_end=time(18, 0),
+            )
+            shift.full_clean()
+        self.assertIn("weekday", context.exception.message_dict)
