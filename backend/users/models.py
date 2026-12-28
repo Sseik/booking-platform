@@ -42,6 +42,6 @@ class User(AbstractUser):
         constraints: ClassVar[list[models.CheckConstraint]] = [
             models.CheckConstraint(
                 condition=models.Q(email=Lower(models.F("email"))),
-                name="users_user_email_lowercase"
+                name="users_user_email_lowercase",
             )
         ]
