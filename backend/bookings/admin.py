@@ -9,3 +9,9 @@ class BookingAdmin(admin.ModelAdmin):
     search_fields = ("service__name", "client__email", "staff__user__email")
     ordering = ("-starts_at",)
     list_filter = ("status", "service__business")
+    list_select_related = (
+        "service__business",
+        "client",
+        "staff__user",
+        "staff__business",
+    )

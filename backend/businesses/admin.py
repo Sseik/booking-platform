@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.http import HttpRequest
 
 from .models import Business, Membership, Service, WorkingHours
 
@@ -17,6 +18,12 @@ class MembershipAdmin(admin.ModelAdmin):
     ordering = ("business__name",)
     list_filter = ("role",)
 
+    def get_readonly_fields(
+        self, request: HttpRequest, obj: Membership | None = None
+    ) -> tuple[str, ...]:
+        # The business is chosen once: moving it would break existing bookings.
+        return ("business",) if obj else ()
+
 
 @admin.register(Service)
 class ServiceAdmin(admin.ModelAdmin):
@@ -24,6 +31,12 @@ class ServiceAdmin(admin.ModelAdmin):
     search_fields = ("business__name", "name")
     ordering = ("business__name", "name", "price")
     list_filter = ("business",)
+
+    def get_readonly_fields(
+        self, request: HttpRequest, obj: Service | None = None
+    ) -> tuple[str, ...]:
+        # The business is chosen once: moving it would break existing bookings.
+        return ("business",) if obj else ()
 
 
 @admin.register(WorkingHours)
@@ -38,3 +51,4 @@ class WorkingHoursAdmin(admin.ModelAdmin):
         "shift_end",
     )
     list_filter = ("membership__business__name", "weekday")
+    list_select_related = ("membership__user", "membership__business")
