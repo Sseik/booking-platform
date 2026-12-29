@@ -18,6 +18,9 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
+from users.views import CurrentUserView
+
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/me/", CurrentUserView.as_view()),
 ]
