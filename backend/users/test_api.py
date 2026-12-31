@@ -27,7 +27,6 @@ def other_business(db: None) -> Business:
     return Business.objects.create(name="Clinic", time_zone="Europe/Kyiv")
 
 
-@pytest.mark.django_db
 def test_anonymous_request_fails(client: Client) -> None:
     res = client.get("/api/me/")
     assert res.status_code == 403
@@ -93,3 +92,71 @@ def test_number_of_queries(
     client.force_login(user=user)
     with django_assert_num_queries(5):
         client.get("/api/me/")
+
+
+def test_login_fails_without_csrf_token(user: User) -> None:
+    client = Client(enforce_csrf_checks=True)
+    res = client.post(
+        "/api/login/",
+        data={"email": "a@example.com", "password": "password"},
+        content_type="application/json",
+    )
+    assert res.status_code == 403
+
+
+def test_login_succeeds_with_csrf_token(user: User) -> None:
+    client = Client(enforce_csrf_checks=True)
+    client.get("/api/csrf/")
+    csrf = client.cookies["csrftoken"].value
+    res = client.post(
+        "/api/login/",
+        data={"email": "a@example.com", "password": "password"},
+        content_type="application/json",
+        headers={"X-CSRFToken": csrf},
+    )
+    assert res.status_code == 204
+
+
+def test_login_starts_session(client: Client, user: User) -> None:
+    res = client.post(
+        "/api/login/",
+        data={"email": "a@example.com", "password": "password"},
+        content_type="application/json",
+    )
+    assert res.status_code == 204
+    assert client.get("/api/me/").json()["email"] == user.email
+
+
+def test_login_does_not_reveal_which_emails_exist(client: Client, user: User) -> None:
+    wrong_password = client.post(
+        "/api/login/",
+        data={"email": "a@example.com", "password": "wrong"},
+        content_type="application/json",
+    )
+    unknown_email = client.post(
+        "/api/login/",
+        data={"email": "unknown@example.com", "password": "password"},
+        content_type="application/json",
+    )
+    assert wrong_password.status_code == 400
+    assert unknown_email.status_code == 400
+    assert wrong_password.json() == unknown_email.json()
+
+
+def test_deactivated_user_cannot_log_in(client: Client, user: User) -> None:
+    user.is_active = False
+    user.save()
+    res = client.post(
+        "/api/login/",
+        data={"email": "a@example.com", "password": "password"},
+        content_type="application/json",
+    )
+    assert res.status_code == 400
+
+
+def test_logout_ends_session(client: Client, user: User) -> None:
+    client.force_login(user)
+    assert client.get("/api/me/").status_code == 200
+    res = client.post("/api/logout/")
+    assert res.status_code == 204
+    assert client.get("/api/me/").status_code == 403

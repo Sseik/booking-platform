@@ -19,3 +19,8 @@ class UserSerializer(serializers.ModelSerializer):
             "last_name",
             "memberships",
         ]
+
+
+class LoginSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
